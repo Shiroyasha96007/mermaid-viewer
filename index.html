@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Mermaid ER Viewer</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Microsoft JhengHei", sans-serif; background: #1e1e2e; color: #cdd6f4; height: 100vh; display: flex; flex-direction: column; }
+  header { padding: 8px 14px; display: flex; gap: 8px; align-items: center; background: #181825; border-bottom: 1px solid #313244; }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  button, select { background: #313244; color: #cdd6f4; border: 1px solid #45475a; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+  button:hover { background: #45475a; }
+  main { flex: 1; display: flex; min-height: 0; }
+  #editor { width: 38%; min-width: 260px; resize: horizontal; overflow: auto; background: #11111b; color: #cdd6f4; border: none; border-right: 1px solid #313244; padding: 12px; font: 14px/1.5 Consolas, monospace; outline: none; }
+  #viewport { flex: 1; overflow: hidden; position: relative; background: #fafafa; cursor: grab; }
+  #viewport.dragging { cursor: grabbing; }
+  #canvas { transform-origin: 0 0; position: absolute; top: 0; left: 0; padding: 20px; }
+  #error { position: absolute; bottom: 0; left: 0; right: 0; background: #f38ba8; color: #11111b; padding: 8px 12px; font: 13px Consolas, monospace; white-space: pre-wrap; display: none; }
+  .hint { font-size: 12px; color: #7f849c; margin-left: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mermaid ER Viewer</h1>
+  <select id="theme">
+    <option value="default">淺色</option>
+    <option value="forest">Forest</option>
+    <option value="neutral">Neutral</option>
+    <option value="dark">深色</option>
+  </select>
+  <button id="fit">置中</button>
+  <button id="openFile">開啟 .mmd</button>
+  <button id="saveSvg">匯出 SVG</button>
+  <button id="sample">範例</button>
+  <input type="file" id="file" accept=".mmd,.mermaid,.md,.txt" hidden>
+  <span class="hint">滾輪縮放・拖曳平移・可直接把檔案拖進來</span>
+</header>
+<main>
+  <textarea id="editor" spellcheck="false"></textarea>
+  <div id="viewport"><div id="canvas"></div><div id="error"></div></div>
+</main>
+
+<script type="module">
+import mermaid from "./vendor/mermaid/mermaid.esm.min.mjs";
+
+const SAMPLE = `erDiagram
+    USERS ||--o{ ORDERS : "下單"
+    ORDERS ||--|{ ORDER_ITEMS : "包含"
+    PRODUCTS ||--o{ ORDER_ITEMS : "被購買"
+    CATEGORIES ||--o{ PRODUCTS : "分類"
+
+    USERS {
+        int id PK
+        string email UK
+        string name
+        datetime created_at
+    }
+    ORDERS {
+        int id PK
+        int user_id FK
+        decimal total
+        string status
+    }
+    ORDER_ITEMS {
+        int order_id PK, FK
+        int product_id PK, FK
+        int qty
+    }
+    PRODUCTS {
+        int id PK
+        int category_id FK
+        string name
+        decimal price
+    }
+    CATEGORIES {
+        int id PK
+        string name
+    }`;
+
+const $ = id => document.getElementById(id);
+const editor = $("editor"), canvas = $("canvas"), viewport = $("viewport"), errBox = $("error");
+let scale = 1, tx = 0, ty = 0, seq = 0;
+
+editor.value = localStorage.getItem("mmd-src") || SAMPLE;
+$("theme").value = localStorage.getItem("mmd-theme") || "default";
+
+function applyTransform() { canvas.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
+
+async function render() {
+  const src = editor.value;
+  localStorage.setItem("mmd-src", src);
+  mermaid.initialize({ startOnLoad: false, theme: $("theme").value, er: { layoutDirection: "TB" }, securityLevel: "strict" });
+  try {
+    await mermaid.parse(src);
+    const { svg } = await mermaid.render("g" + (++seq), src);
+    canvas.innerHTML = svg;
+    errBox.style.display = "none";
+  } catch (e) {
+    errBox.textContent = "語法錯誤：\n" + (e.message || e);
+    errBox.style.display = "block";
+    document.querySelectorAll("[id^='dg']").forEach(n => n.remove()); // mermaid 殘留節點
+  }
+}
+
+let timer;
+editor.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 300); });
+$("theme").onchange = () => { localStorage.setItem("mmd-theme", $("theme").value); render(); };
+$("sample").onclick = () => { editor.value = SAMPLE; render(); };
+
+$("fit").onclick = () => {
+  const svg = canvas.querySelector("svg"); if (!svg) return;
+  const b = svg.getBoundingClientRect(), v = viewport.getBoundingClientRect();
+  const w = b.width / scale + 40, h = b.height / scale + 40;
+  scale = Math.min(v.width / w, v.height / h, 2);
+  tx = (v.width - w * scale) / 2; ty = (v.height - h * scale) / 2;
+  applyTransform();
+};
+
+// 縮放 / 平移
+viewport.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = viewport.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+  tx = mx - (mx - tx) * k; ty = my - (my - ty) * k; scale *= k;
+  applyTransform();
+}, { passive: false });
+let drag = null;
+viewport.addEventListener("mousedown", e => { drag = { x: e.clientX - tx, y: e.clientY - ty }; viewport.classList.add("dragging"); });
+window.addEventListener("mousemove", e => { if (!drag) return; tx = e.clientX - drag.x; ty = e.clientY - drag.y; applyTransform(); });
+window.addEventListener("mouseup", () => { drag = null; viewport.classList.remove("dragging"); });
+
+// 開檔 / 拖檔
+function loadFile(f) { f.text().then(t => { editor.value = t.replace(/^```mermaid\s*|```\s*$/g, ""); render(); }); }
+$("openFile").onclick = () => $("file").click();
+$("file").onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]); });
+
+// 匯出
+$("saveSvg").onclick = () => {
+  const svg = canvas.querySelector("svg"); if (!svg) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([svg.outerHTML], { type: "image/svg+xml" }));
+  a.download = "diagram.svg"; a.click();
+};
+
+await render();
+$("fit").click();
+</script>
+</body>
+</html>

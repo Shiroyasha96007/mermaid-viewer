@@ -1,0 +1,7 @@
+services:
+  mermaid-viewer:
+    build: .
+    image: mermaid-viewer:latest
+    ports:
+      - "8080:80"
+    restart: unless-stopped
