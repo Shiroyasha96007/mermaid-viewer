@@ -1,0 +1,44 @@
+name: Publish Mermaid Viewer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Package static viewer
+        run: |
+          mkdir -p _site/vendor/mermaid
+          cp index.html _site/
+          npm pack mermaid@11.17.2 --ignore-scripts --silent
+          tar -xzf mermaid-11.17.2.tgz -C _site/vendor/mermaid --strip-components=2 \
+            package/dist/mermaid.esm.min.mjs package/dist/chunks/mermaid.esm.min
+          test -s _site/vendor/mermaid/mermaid.esm.min.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: publish

@@ -2,43 +2,102 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<title>Mermaid ER Viewer</title>
+<title>Mermaid Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, "Microsoft JhengHei", sans-serif; background: #1e1e2e; color: #cdd6f4; height: 100vh; display: flex; flex-direction: column; }
-  header { padding: 8px 14px; display: flex; gap: 8px; align-items: center; background: #181825; border-bottom: 1px solid #313244; }
-  header h1 { font-size: 16px; margin: 0 12px 0 0; }
-  button, select { background: #313244; color: #cdd6f4; border: 1px solid #45475a; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
-  button:hover { background: #45475a; }
-  main { flex: 1; display: flex; min-height: 0; }
-  #editor { width: 38%; min-width: 260px; resize: horizontal; overflow: auto; background: #11111b; color: #cdd6f4; border: none; border-right: 1px solid #313244; padding: 12px; font: 14px/1.5 Consolas, monospace; outline: none; }
-  #viewport { flex: 1; overflow: hidden; position: relative; background: #fafafa; cursor: grab; }
-  #viewport.dragging { cursor: grabbing; }
-  #canvas { transform-origin: 0 0; position: absolute; top: 0; left: 0; padding: 20px; }
-  #error { position: absolute; bottom: 0; left: 0; right: 0; background: #f38ba8; color: #11111b; padding: 8px 12px; font: 13px Consolas, monospace; white-space: pre-wrap; display: none; }
-  .hint { font-size: 12px; color: #7f849c; margin-left: auto; }
+*{box-sizing:border-box}
+body{margin:0;background:#101116;color:#e6e7ef;font:14px "Segoe UI","Microsoft JhengHei",sans-serif;height:100dvh;display:flex;flex-direction:column}
+header,.bar,footer,.top,.card .name,.dock,button{display:flex;align-items:center;gap:9px}
+header{padding:14px 20px;border-bottom:1px solid #2a2b35;background:#17181f}
+h1{font-size:17px;letter-spacing:-.5px;margin:0 auto 0 0;white-space:nowrap}
+.logo{background:#8375fc;border-radius:10px;padding:7px;width:34px;height:34px;color:white}
+button,select{background:#21232d;color:inherit;font:inherit;font-size:13px;border:1px solid #353744;padding:0 12px;height:34px;border-radius:8px;cursor:pointer;justify-content:center}
+button svg{width:16px;height:16px}
+button:hover,select:hover{background:#303343}
+#saveSvg{background:#7967ef;border-color:#9789ff;color:white}
+#saveSvg:hover{background:#8978ff}
+button:disabled{opacity:.5}
+main{flex:1;display:flex;min-height:0}
+aside{width:35%;min-width:275px;max-width:70%;resize:horizontal;overflow:hidden;display:flex;flex-direction:column;border-right:1px solid #30313b;background:#13141b}
+.bar,footer{padding:0 16px;height:48px;border-bottom:1px solid #282934;font-size:13px}
+.bar span{color:#ab9bff;font:bold 16px monospace}
+#sample{margin-left:auto;background:transparent;border:0;color:#b6b9ce}
+footer{height:34px;border:0;border-top:1px solid #282934;color:#a1a6ba;font-size:12px}
+footer:before{content:"";width:7px;height:7px;background:#53daba;border-radius:50%}
+footer.bad:before{background:#ff889c}
+#count{margin-left:auto}
+.code,section{position:relative;flex:1;min-width:0;min-height:0}
+pre,textarea{position:absolute;inset:0;margin:0;border:0;padding:18px 16px 18px 56px;font:13px/24px Consolas,monospace;white-space:pre;tab-size:4;overflow:auto}
+pre{overflow:hidden;pointer-events:none;color:#d6daeb}
+pre i{position:absolute;left:0;width:36px;text-align:right;color:#717790;font-style:normal}
+textarea{width:100%;height:100%;resize:none;background:transparent;color:transparent;caret-color:white;outline:none;scrollbar-color:#383b4a transparent}
+textarea::selection{background:#8580ff55}
+#viewport{position:absolute;inset:0;overflow:hidden;cursor:grab;background-image:radial-gradient(#9094ae33 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+#viewport.dragging{cursor:grabbing}
+#canvas{position:absolute;transform-origin:0 0;padding:20px;width:max-content}
+#canvas .node{transition:filter .15s}
+#canvas .er-table{cursor:pointer}
+#canvas .er-dim{opacity:.16!important}
+#canvas .er-selected{filter:drop-shadow(0 0 9px #a596ff)}
+#canvas .er-selected .outer-path path:first-child{fill:#7967ef!important}
+#canvas .node:not(.er-dim):not(.er-selected):hover{filter:drop-shadow(0 0 8px #9285ff99)}
+#canvas path.lit{stroke:#9585ff!important;filter:drop-shadow(0 0 2px #9784ff)}
+.dock,#toggle{position:absolute;background:#1b1d27;border:1px solid #383b49;border-radius:11px;box-shadow:0 5px 20px #0003}
+#toggle{top:16px;left:16px;padding:9px}
+.dock{bottom:18px;left:50%;transform:translateX(-50%);padding:4px;gap:2px}
+.dock button{border:0;background:transparent;font-size:18px}
+.dock button:hover,#toggle:hover{background:#343747}
+#zoom{font:13px Consolas,monospace;min-width:62px}
+#fit{border-left:1px solid #404251;border-radius:0}
+#error{display:none;position:absolute;bottom:76px;left:12px;right:12px;background:#432432;color:#ffc2cd;padding:14px;border-radius:10px;max-height:40%;overflow:auto;white-space:pre-wrap}
+#gallery{position:fixed;inset:0;background:#101118f7;display:none;flex-direction:column;padding:3vw;z-index:5}
+#gallery.open{display:flex}
+.top button,.card .name small{margin-left:auto}
+h2{font-size:19px}
+#grid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:18px}
+.card{display:block;padding:0;height:auto;border-radius:14px;overflow:hidden}
+.card:hover,.card.active{border-color:#ad9fff}
+.card.active .card .name:before{content:"✓";color:#ab9cff}
+.pv{height:215px;padding:14px;display:grid;place-items:center}
+.pv svg{width:100%;height:185px}
+.card .name{padding:13px 16px}
+small{color:#a3a6bc}
+aside[hidden]{display:none}
+@media(max-width:760px){
+header{padding:9px;gap:5px;flex-wrap:wrap}header button{padding:8px}header button span{display:none}
+h1{font-size:14px}select{max-width:100px;padding:4px}
+main{flex-direction:column}aside{width:100%!important;max-width:none;height:35%;resize:vertical;max-height:65%}
+.bar{height:36px}footer{height:26px}.dock{bottom:7px}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>Mermaid ER Viewer</h1>
-  <select id="theme">
-    <option value="default">淺色</option>
-    <option value="forest">Forest</option>
-    <option value="neutral">Neutral</option>
-    <option value="dark">深色</option>
-  </select>
-  <button id="fit">置中</button>
-  <button id="openFile">開啟 .mmd</button>
-  <button id="saveSvg">匯出 SVG</button>
-  <button id="sample">範例</button>
-  <input type="file" id="file" accept=".mmd,.mermaid,.md,.txt" hidden>
-  <span class="hint">滾輪縮放・拖曳平移・可直接把檔案拖進來</span>
+<svg class="logo" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17V4l7 7 7-7v13"/><circle cx="10" cy="12" r="2" fill="white"/></svg>
+<h1>Mermaid Studio</h1>
+<button id="openFile" title="開啟檔案"><span>開啟</span></button>
+<select id="theme" aria-label="圖表主題"></select>
+<button id="openGallery" title="風格圖庫"><span>風格圖庫</span></button>
+<button id="saveSvg" title="匯出 SVG"><span>匯出 SVG</span></button>
+<input type="file" id="file" accept=".mmd,.mermaid,.md,.txt" hidden>
 </header>
 <main>
-  <textarea id="editor" spellcheck="false"></textarea>
-  <div id="viewport"><div id="canvas"></div><div id="error"></div></div>
+<aside id="panel">
+<div class="bar"><span>‹/›</span> 原始碼<button id="sample">載入範例</button></div>
+<div class="code"><pre id="mirror" aria-hidden="true"></pre><textarea id="editor" aria-label="Mermaid 原始碼" wrap="off" spellcheck="false"></textarea></div>
+<footer><span id="status">已更新</span><span id="count"></span></footer>
+</aside>
+<section>
+<div id="viewport"><div id="canvas"></div></div>
+<button id="toggle" title="切換編輯器"></button>
+<div class="dock"><button id="minus" title="縮小">−</button><button id="zoom" title="原始大小">100%</button><button id="plus" title="放大">+</button><button id="fit" title="置中並符合視窗"></button></div>
+<div id="error" role="alert"></div>
+</section>
 </main>
+<div id="gallery">
+  <div class="top"><h2>選一個風格（用你目前的圖預覽）</h2><button id="closeGallery">關閉 ✕</button></div>
+  <div id="grid"></div>
+</div>
 
 <script type="module">
 import mermaid from "./vendor/mermaid/mermaid.esm.min.mjs";
@@ -77,25 +136,208 @@ const SAMPLE = `erDiagram
         string name
     }`;
 
+// 風格：mermaid 內建 4 種 + 用 base 主題自訂顏色的幾種
+const font = '"Segoe UI", "Microsoft JhengHei", sans-serif';
+const THEMES = {
+  studio: { label:"星夜紫", bg:"#14151d", cfg:{theme:"base",themeVariables:{
+    darkMode:true, background:"#14151d",primaryColor:"#322e52",primaryTextColor:"#f2efff",
+    primaryBorderColor:"#8277c7",lineColor:"#9790ce",textColor:"#e4e6fa",
+    attributeBackgroundColorOdd:"#202230",attributeBackgroundColorEven:"#242635"}}},
+  default: { label: "預設淺色", bg: "#fafafa", cfg: { theme: "default" } },
+  neutral: { label: "黑白簡約", bg: "#ffffff", cfg: { theme: "neutral" } },
+  forest:  { label: "森林綠",   bg: "#f6fbf4", cfg: { theme: "forest" } },
+  dark:    { label: "內建深色", bg: "#1e1e1e", cfg: { theme: "dark" } },
+  ocean: { label: "企業藍", bg: "#f4f8fc", cfg: { theme: "base", themeVariables: {
+    fontFamily: font, primaryColor: "#e3eefb", primaryBorderColor: "#2f6db5", primaryTextColor: "#12345a",
+    lineColor: "#2f6db5", attributeBackgroundColorOdd: "#ffffff", attributeBackgroundColorEven: "#eef4fc" } } },
+  midnight: { label: "午夜紫", bg: "#1a1b26", cfg: { theme: "base", themeVariables: {
+    fontFamily: font, darkMode: true, background: "#1a1b26", primaryColor: "#2a2e48", primaryBorderColor: "#bb9af7",
+    primaryTextColor: "#e0e3ff", lineColor: "#7aa2f7", textColor: "#c0caf5",
+    attributeBackgroundColorOdd: "#24283b", attributeBackgroundColorEven: "#1f2335" } } },
+  sakura: { label: "櫻花粉", bg: "#fff7f9", cfg: { theme: "base", themeVariables: {
+    fontFamily: font, primaryColor: "#ffe4ec", primaryBorderColor: "#e0708f", primaryTextColor: "#6b2a3c",
+    lineColor: "#d9819a", attributeBackgroundColorOdd: "#ffffff", attributeBackgroundColorEven: "#fff0f4" } } },
+  terminal: { label: "終端機綠", bg: "#0c0c0c", cfg: { theme: "base", themeVariables: {
+    fontFamily: "Consolas, monospace", darkMode: true, background: "#0c0c0c", primaryColor: "#0f1f0f",
+    primaryBorderColor: "#33ff66", primaryTextColor: "#33ff66", lineColor: "#33ff66", textColor: "#33ff66",
+    attributeBackgroundColorOdd: "#0c140c", attributeBackgroundColorEven: "#101c10" } } },
+  blueprint: { label: "藍圖", bg: "#1d3f72", cfg: { theme: "base", themeVariables: {
+    fontFamily: font, darkMode: true, background: "#1d3f72", primaryColor: "#25508f", primaryBorderColor: "#ffffff",
+    primaryTextColor: "#ffffff", lineColor: "#dbe8ff", textColor: "#ffffff",
+    attributeBackgroundColorOdd: "#22497f", attributeBackgroundColorEven: "#1f4478" } } },
+  warm: { label: "暖色紙本", bg: "#fbf6ec", cfg: { theme: "base", themeVariables: {
+    fontFamily: 'Georgia, "Microsoft JhengHei", serif', primaryColor: "#f3e6cc", primaryBorderColor: "#9a6b34",
+    primaryTextColor: "#4a3218", lineColor: "#9a6b34", attributeBackgroundColorOdd: "#fffaf0", attributeBackgroundColorEven: "#f7eedb" } } },
+};
+
 const $ = id => document.getElementById(id);
+for (const [k, t] of Object.entries(THEMES)) $("theme").add(new Option(t.label, k));
 const editor = $("editor"), canvas = $("canvas"), viewport = $("viewport"), errBox = $("error");
 let scale = 1, tx = 0, ty = 0, seq = 0;
 
 editor.value = localStorage.getItem("mmd-src") || SAMPLE;
-$("theme").value = localStorage.getItem("mmd-theme") || "default";
+$("theme").value = THEMES[localStorage.getItem("mmd-theme")] ? localStorage.getItem("mmd-theme") : "studio";
 
-function applyTransform() { canvas.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
+let autoFit=true, revision=0, galleryId=0;
+for(const [id,d] of Object.entries({
+  openFile:"M3 19V5h7l2 3h9v11z M3 12h18",
+  openGallery:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  saveSvg:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+  toggle:"M3 4h18v16H3z M9 4v16",
+  fit:"M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"
+})){
+  $(id).setAttribute("aria-label",$(id).title);
+  $(id).insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>');
+}
+function state(label,bad=false){
+  $("status").textContent=label;
+  $("status").parentNode.classList.toggle("bad",bad);
+  $("saveSvg").disabled=bad || label==="編輯中";
+}
+function highlight(){
+  const lines=editor.value.split("\n"), fragment=document.createDocumentFragment();
+  $("count").textContent=lines.length+" 行";
+  lines.forEach((line,i)=>{
+    const number=document.createElement("i");
+    number.textContent=i+1;
+    fragment.append(number);
+    for(const [index,token] of line.split(/(%%.*|"[^"]*"|\b(?:erDiagram|flowchart|graph|sequenceDiagram|classDiagram|int|string|decimal|datetime|boolean|float|PK|FK|UK)\b|[|o{}-]{2,})/g).entries()){
+      const span=document.createElement("span");
+      span.textContent=token;
+      if(index%2) span.style.color=token.startsWith("%%")?"#848ba4":token.startsWith('"')?"#76dbba":
+        /^(PK|FK|UK)$/.test(token)?"#ffce79":/^[a-z]+$/.test(token)?"#8dbbff":"#baa2ff";
+      fragment.append(span);
+    }
+    fragment.append("\n");
+  });
+  $("mirror").replaceChildren(fragment);
+  syncScroll();
+}
+function syncScroll(){
+  $("mirror").style.width=editor.clientWidth+"px";
+  $("mirror").style.height=editor.clientHeight+"px";
+  $("mirror").scrollTop=editor.scrollTop;
+  $("mirror").scrollLeft=editor.scrollLeft;
+}
+editor.onscroll=syncScroll;
+new ResizeObserver(syncScroll).observe(editor);
+$("toggle").onclick=()=>{ $("panel").hidden=!$("panel").hidden; autoFit=true; syncScroll(); };
+new ResizeObserver(()=>{if(autoFit) $("fit").click()}).observe(viewport);
+function zoomBy(f,x=viewport.clientWidth/2,y=viewport.clientHeight/2){
+  autoFit=false;
+  const k=Math.min(10,Math.max(.03,scale*f))/scale;
+  tx=x-(x-tx)*k; ty=y-(y-ty)*k; scale*=k;
+  applyTransform();
+}
+$("minus").onclick=()=>zoomBy(1/1.2);
+$("plus").onclick=()=>zoomBy(1.2);
+$("zoom").onclick=()=>zoomBy(1/scale);
+let focusTable = () => {};
+function enableTableFocus(svg, edges){
+  const links = new Map();
+  const labels = svg.querySelectorAll(".edgeLabels > g");
+  let selected = null;
+  for(const node of svg.querySelectorAll(".node")){
+    if(!node.querySelector(".outer-path") || !node.querySelector(".label.name")) continue;
+    node.classList.add("er-table");
+    const id = node.id.slice(svg.id.length+1);
+    const related = edges.filter(edge=>edge.id.includes("_"+id+"_"));
+    links.set(node,related);
+    const hover = active => {
+      if(!selected) related.forEach(edge=>edge.classList.toggle("lit",active));
+    };
+    node.onpointerenter=()=>hover(true);
+    node.onpointerleave=()=>hover(false);
+  }
+  focusTable = node => {
+    selected = node !== selected && links.has(node) ? node : null;
+    const active = new Set(links.get(selected));
+    const ids = new Set([...active].map(edge=>edge.getAttribute("data-id")));
+    for(const [table,related] of links){
+      table.classList.toggle("er-selected",table===selected);
+      table.classList.toggle("er-dim",!!selected && table!==selected && !related.some(edge=>active.has(edge)));
+    }
+    for(const edge of edges){
+      edge.classList.toggle("lit",active.has(edge));
+      edge.classList.toggle("er-dim",!!selected && !active.has(edge));
+    }
+    for(const label of labels){
+      const id = label.querySelector("[data-id]")?.getAttribute("data-id");
+      label.classList.toggle("er-dim",!!selected && !ids.has(id));
+    }
+  };
+}
+function decorate(root,key){
+  const svg=root.querySelector("svg");
+  if(root===canvas){
+    svg.style.maxWidth="none";
+    svg.setAttribute("width",svg.viewBox.baseVal.width);
+    svg.setAttribute("height",svg.viewBox.baseVal.height);
+  }
+  const edges=[...svg.querySelectorAll("path.relationshipLine")];
+  if(root===canvas) enableTableFocus(svg,edges);
+  if(key!=="studio") return;
+  for(const node of svg.querySelectorAll(".node")){
+    const outer=node.querySelector(".outer-path");
+    if(!outer || !node.querySelector(".label.name")) continue;
+    const make=tag=>document.createElementNS(svg.namespaceURI,tag);
+    const bounds=outer.getBBox(), border=make("rect"), clip=make("clipPath");
+    for(const attr of ["x","y","width","height"]) border.setAttribute(attr,bounds[attr]);
+    border.setAttribute("rx",12);
+    clip.id=svg.id+"-round-"+svg.querySelectorAll("clipPath").length;
+    clip.append(border.cloneNode());
+    svg.append(clip);
+    node.setAttribute("clip-path","url(#"+clip.id+")");
+    node.querySelectorAll("path[stroke]:not([stroke=none])").forEach(p=>p.style.stroke="#38394e");
+    node.querySelectorAll(".row-rect-odd path:first-child").forEach(p=>p.style.fill="#20222e");
+    node.querySelectorAll(".row-rect-even path:first-child").forEach(p=>p.style.fill="#242633");
+    border.style.cssText="fill:none;stroke:#646080;stroke-width:2";
+    node.append(border);
+    node.querySelectorAll(".attribute-type p").forEach(p=>p.style.color="#91baf6");
+    node.querySelectorAll(".name p").forEach(p=>p.style.cssText="color:#ddd6ff;font-weight:600;font-size:15px");
+    for(const label of node.querySelectorAll(".attribute-keys")){
+      const value=label.textContent.trim();
+      if(!value) continue;
+      const color=value.includes("PK")?"#ffce79":value.includes("FK")?"#7dcaff":"#66dfbf";
+      const badge=make("rect"), box=label.getBBox();
+      badge.setAttribute("x",box.x-5);
+      badge.setAttribute("y",box.y+1);
+      badge.setAttribute("width",box.width+10);
+      badge.setAttribute("height",22);
+      badge.setAttribute("rx",6);
+      badge.style.cssText="fill:"+color+";fill-opacity:.14;stroke:none";
+      label.prepend(badge);
+      label.querySelectorAll("p").forEach(p=>p.style.cssText="font:bold 13px/24px Consolas,monospace;color:"+color+";width:"+box.width+"px;text-align:center");
+    }
+  }
+}
+
+function useTheme(key) {
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", er: { layoutDirection: "TB" }, ...THEMES[key].cfg });
+}
+
+function applyTransform() { $("zoom").textContent = Math.round(scale*100)+"%"; canvas.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
 
 async function render() {
+  highlight();
+  const version = ++revision, key = $("theme").value;
   const src = editor.value;
   localStorage.setItem("mmd-src", src);
-  mermaid.initialize({ startOnLoad: false, theme: $("theme").value, er: { layoutDirection: "TB" }, securityLevel: "strict" });
+  useTheme($("theme").value);
+
   try {
     await mermaid.parse(src);
     const { svg } = await mermaid.render("g" + (++seq), src);
+    if(version !== revision) return;
+    viewport.style.backgroundColor = THEMES[key].bg;
     canvas.innerHTML = svg;
+    decorate(canvas,key);
+    state("已更新");
+    if(autoFit) $("fit").click();
     errBox.style.display = "none";
   } catch (e) {
+    if(version !== revision) return;
+    state("語法錯誤",true);
     errBox.textContent = "語法錯誤：\n" + (e.message || e);
     errBox.style.display = "block";
     document.querySelectorAll("[id^='dg']").forEach(n => n.remove()); // mermaid 殘留節點
@@ -103,16 +345,42 @@ async function render() {
 }
 
 let timer;
-editor.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 300); });
+editor.addEventListener("input", () => { highlight(); revision++; state("編輯中"); clearTimeout(timer); timer = setTimeout(render, 300); });
 $("theme").onchange = () => { localStorage.setItem("mmd-theme", $("theme").value); render(); };
-$("sample").onclick = () => { editor.value = SAMPLE; render(); };
+// 風格圖庫：用目前的原始碼，每種風格各畫一張
+async function openGallery() {
+  const session = ++galleryId, grid = $("grid"), src = editor.value;
+  grid.innerHTML = "";
+  $("gallery").classList.add("open");
+  try { await mermaid.parse(src); } catch { grid.textContent = "目前的語法有錯，先修好再開圖庫。"; return; }
+  for (const [k, t] of Object.entries(THEMES)) {
+    if(!$("gallery").classList.contains("open") || grid !== $("grid") || session !== galleryId) return;
+    const card = document.createElement("button");
+    card.className = "card" + (k === $("theme").value ? " active" : "");
+    card.innerHTML = `<div class="pv" style="background:${t.bg}"></div><div class="name">${t.label}<small>${k}</small></div>`;
+    card.onclick = () => { $("theme").value = k; $("theme").onchange(); $("gallery").classList.remove("open"); };
+    grid.appendChild(card);
+    useTheme(k);
+    const { svg } = await mermaid.render("gal" + (++seq), src);
+    card.querySelector(".pv").innerHTML = svg;
+    decorate(card,k);
+  }
+}
+$("openGallery").onclick = openGallery;
+$("closeGallery").onclick = () => $("gallery").classList.remove("open");
+document.addEventListener("keydown", e => { if(e.key!=="Escape") return;
+  if($("gallery").classList.contains("open")) $("gallery").classList.remove("open");
+  else focusTable(null); });
+
+$("sample").onclick =() => { autoFit = true; editor.value = SAMPLE; render(); };
 
 $("fit").onclick = () => {
   const svg = canvas.querySelector("svg"); if (!svg) return;
-  const b = svg.getBoundingClientRect(), v = viewport.getBoundingClientRect();
-  const w = b.width / scale + 40, h = b.height / scale + 40;
-  scale = Math.min(v.width / w, v.height / h, 2);
-  tx = (v.width - w * scale) / 2; ty = (v.height - h * scale) / 2;
+  const b = svg.viewBox.baseVal, v = viewport.getBoundingClientRect();
+  const w = b.width + 40, h = b.height + 40;
+  autoFit = true;
+  scale = Math.min(v.width / w, Math.max(40,v.height-72) / h, 2);
+  tx = (v.width - w * scale) / 2; ty = (v.height - 64 - h * scale) / 2;
   applyTransform();
 };
 
@@ -120,17 +388,35 @@ $("fit").onclick = () => {
 viewport.addEventListener("wheel", e => {
   e.preventDefault();
   const r = viewport.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-  const k = e.deltaY < 0 ? 1.1 : 1 / 1.1;
-  tx = mx - (mx - tx) * k; ty = my - (my - ty) * k; scale *= k;
-  applyTransform();
+  zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1,mx,my);
 }, { passive: false });
 let drag = null;
-viewport.addEventListener("mousedown", e => { drag = { x: e.clientX - tx, y: e.clientY - ty }; viewport.classList.add("dragging"); });
-window.addEventListener("mousemove", e => { if (!drag) return; tx = e.clientX - drag.x; ty = e.clientY - drag.y; applyTransform(); });
-window.addEventListener("mouseup", () => { drag = null; viewport.classList.remove("dragging"); });
+viewport.addEventListener("pointerdown", e => {
+  if(drag || e.button!==0) return;
+  drag = { id:e.pointerId, x:e.clientX, y:e.clientY, tx, ty, table:e.target.closest(".er-table"), moved:false };
+  viewport.setPointerCapture(e.pointerId);
+});
+viewport.addEventListener("pointermove", e => {
+  if(drag?.id!==e.pointerId) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if(!drag.moved && Math.hypot(dx,dy)<5) return;
+  drag.moved=true;
+  autoFit=false;
+  viewport.classList.add("dragging");
+  tx=drag.tx+dx; ty=drag.ty+dy;
+  applyTransform();
+});
+viewport.addEventListener("pointerup", e => {
+  if(drag?.id===e.pointerId && !drag.moved) focusTable(drag.table);
+});
+viewport.addEventListener("lostpointercapture", e => {
+  if(drag?.id!==e.pointerId) return;
+  drag=null;
+  viewport.classList.remove("dragging");
+});
 
 // 開檔 / 拖檔
-function loadFile(f) { f.text().then(t => { editor.value = t.replace(/^```mermaid\s*|```\s*$/g, ""); render(); }); }
+function loadFile(f) { f.text().then(t => { autoFit = true; editor.value = t.replace(/^```mermaid\s*|```\s*$/g, ""); render(); }); }
 $("openFile").onclick = () => $("file").click();
 $("file").onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
 document.addEventListener("dragover", e => e.preventDefault());
@@ -140,8 +426,11 @@ document.addEventListener("drop", e => { e.preventDefault(); e.dataTransfer.file
 $("saveSvg").onclick = () => {
   const svg = canvas.querySelector("svg"); if (!svg) return;
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([svg.outerHTML], { type: "image/svg+xml" }));
-  a.download = "diagram.svg"; a.click();
+  const copy=svg.cloneNode(true);
+  copy.style.backgroundColor=viewport.style.backgroundColor;
+  copy.querySelectorAll(".lit,.er-table,.er-dim").forEach(p=>p.classList.remove("lit","er-table","er-selected","er-dim"));
+  a.href = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml" }));
+  a.download = "diagram.svg"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 
 await render();
